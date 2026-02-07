@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>東京河口湖十日遊助手</title>
+    
+    <!-- 1. 載入 Tailwind CSS (樣式庫) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. 載入 React 和 Babel (核心運作環境) -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 3. 載入 Lucide Icons (圖示庫) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body { -webkit-tap-highlight-color: transparent; background-color: #f9fafb; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const [svgHtml, setSvgHtml] = useState('');
+            useEffect(() => {
+                if (window.lucide && window.lucide.icons && window.lucide.icons[name]) {
+                    try {
+                        const iconNode = window.lucide.icons[name];
+                        const svgElement = window.lucide.createElement(iconNode);
+                        svgElement.setAttribute('width', size);
+                        svgElement.setAttribute('height', size);
+                        const baseClass = `lucide lucide-${name}`;
+                        svgElement.setAttribute('class', className ? `${baseClass} ${className}` : baseClass);
+                        setSvgHtml(svgElement.outerHTML);
+                    } catch (e) { console.error(`Failed to render icon: ${name}`, e); }
+                }
+            }, [name, size, className]);
+            return <span dangerouslySetInnerHTML={{ __html: svgHtml }} style={{ display: 'inline-flex', alignItems: 'center' }} />;
+        };
+
+        // Icon Components
+        const Calendar = (p) => <Icon name="Calendar" {...p} />;
+        const MapPin = (p) => <Icon name="MapPin" {...p} />;
+        const Utensils = (p) => <Icon name="Utensils" {...p} />;
+        const Train = (p) => <Icon name="Train" {...p} />;
+        const Camera = (p) => <Icon name="Camera" {...p} />;
+        const ShoppingBag = (p) => <Icon name="ShoppingBag" {...p} />;
+        const Coffee = (p) => <Icon name="Coffee" {...p} />;
+        const Moon = (p) => <Icon name="Moon" {...p} />;
+        const Sun = (p) => <Icon name="Sun" {...p} />;
+        const CheckCircle2 = (p) => <Icon name="CheckCircle2" {...p} />;
+        const Circle = (p) => <Icon name="Circle" {...p} />;
+        const Plane = (p) => <Icon name="Plane" {...p} />;
+        const Info = (p) => <Icon name="Info" {...p} />;
+        const ChevronRight = (p) => <Icon name="ChevronRight" {...p} />;
+        const Mountain = (p) => <Icon name="Mountain" {...p} />;
+        const Ticket = (p) => <Icon name="Ticket" {...p} />;
+        const Briefcase = (p) => <Icon name="Briefcase" {...p} />;
+        const ExternalLink = (p) => <Icon name="ExternalLink" {...p} />;
+        const BedDouble = (p) => <Icon name="BedDouble" {...p} />;
+        const Users = (p) => <Icon name="Users" {...p} />;
+        const MapIcon = (p) => <Icon name="Map" {...p} />; 
+        const List = (p) => <Icon name="List" {...p} />;
+        const Music = (p) => <Icon name="Music" {...p} />;
+        const TreePine = (p) => <Icon name="Trees" {...p} />;
+        const CoffeeIcon = (p) => <Icon name="Coffee" {...p} />;
+        const Ship = (p) => <Icon name="Ship" {...p} />;
+        const Bus = (p) => <Icon name="Bus" {...p} />;
+        const Leaf = (p) => <Icon name="Leaf" {...p} />;
+
+        const ZONE_COORDS = {
+            'narita': { x: 95, y: 20, name: '成田' },
+            'shinjuku': { x: 30, y: 50, name: '新宿' },
+            'shibuya': { x: 30, y: 65, name: '澀谷' },
+            'harajuku': { x: 28, y: 58, name: '原宿' },
+            'ebisu': { x: 32, y: 72, name: '惠比壽' },
+            'tokyo_stn': { x: 55, y: 55, name: '東京車站' },
+            'ginza': { x: 55, y: 60, name: '銀座' },
+            'nihombashi': { x: 58, y: 52, name: '日本橋/東日本橋' },
+            'asakusa': { x: 65, y: 35, name: '淺草' },
+            'ueno': { x: 60, y: 30, name: '上野/御徒町' },
+            'akihabara': { x: 58, y: 40, name: '秋葉原' },
+            'yanaka': { x: 55, y: 25, name: '谷中' },
+            'kiyosumi': { x: 65, y: 55, name: '清澄白河' },
+            'skytree': { x: 75, y: 35, name: '晴空塔' },
+            'odaiba': { x: 60, y: 80, name: '台場/豐洲' },
+            'roppongi': { x: 40, y: 65, name: '六本木' },
+            'ikebukuro': { x: 25, y: 30, name: '池袋' },
+            'kawaguchiko': { x: 5, y: 50, name: '河口湖' },
+            'yamanakako': { x: 12, y: 55, name: '山中湖/忍野' },
+            'gotemba': { x: 10, y: 70, name: '御殿場' },
+            'jimbocho': { x: 50, y: 45, name: '神保町' },
+            'kamakura': { x: 30, y: 90, name: '鎌倉/江之島' },
+            'kawagoe': { x: 10, y: 15, name: '川越' },
+            'yokohama': { x: 40, y: 85, name: '橫濱' },
+            'tsukiji': { x: 60, y: 60, name: '築地' }
+        };
+
+        const itineraryData = [
+            {
+                id: 1,
+                date: "2/8",
+                day: "週日",
+                title: "抵達東京，閒適之夜",
+                theme: "city",
+                icon: <Plane className="w-5 h-5" />,
+                weather: "3°C~10°C 晴",
+                stay: "Comfort Hotel 東日本橋",
+                zones: ['narita', 'nihombashi'],
+                activities: [
+                { time: "16:55", title: "抵達東京成田 (T2)", desc: "搭乘「京成 Access 特急」，免轉車直達東日本橋。這條路線不像 N'EX 那麼擁擠。" },
+                { time: "18:30", title: "飯店 Check-in", desc: "Comfort Hotel 東京東日本橋 (Comfort Hotel Tokyo Higashi Nihombashi)。位於B4出口旁，交通便利。" },
+                { time: "19:30", title: "晚餐：待定", desc: "在飯店附近或人形町區域自由探索美食。" },
+                { time: "21:00", title: "周遭閒逛", desc: "在東日本橋/馬喰横山一帶隨意漫步，感受東京夜晚氛圍，早點休息準備明日行程。" }
+                ],
+                food: [{ type: "晚餐", name: "待定", note: "自由探索" }]
+            },
+            {
+                id: 2,
+                date: "2/9",
+                day: "週一",
+                title: "富士山經典與湖上風光",
+                theme: "nature",
+                icon: <Bus className="w-5 h-5" />,
+                weather: "-2°C~5°C 多雲",
+                stay: "Sunnide Resort (千一景)",
+                zones: ['kawaguchiko'],
+                activities: [
+                { time: "08:35", title: "搭乘巴士前往河口湖", desc: "Busta新宿 4F 出發 (車次 1363，座位 05C/05D)。★建議在「中央道下吉田」站下車，走路去忠靈塔最順路。" },
+                { time: "10:20", title: "新倉山淺間公園", desc: "預計此時抵達下吉田。挑戰398階石階到達忠靈塔，雖然已過清晨，但上午光線依然不錯。" },
+                { time: "11:30", title: "富士吉田 本町通", desc: "IG爆紅景點。推薦技巧：用iPhone 3倍鏡拍攝可以壓縮街景，在日川時計店拍照可以拍很美。" },
+                { time: "12:30", title: "移動至河口湖 / LAWSON", desc: "搭乘電車至河口湖站。趁午餐前去車站對面的 LAWSON 快閃拍照 (約10分鐘)。" },
+                { time: "13:00", title: "午餐：河口湖名物", desc: "品嚐熱騰騰的「不動餺飥麵 (Houtou Fudou)」，濃郁的味噌湯頭搭配野菜。" },
+                { time: "14:30", title: "天上山公園纜車", desc: "可以用周遊卷免費搭。敲響「天鐘」俯瞰河口湖全貌。下纜車走路不用很久。" },
+                { time: "15:30", title: "河口湖遊覽船「天晴」", desc: "可以用周遊卷免費搭。戰國武將風格遊覽船，從湖心仰望富士山，可以拍湖畔富士倒影。" },
+                { time: "16:45", title: "飯店 Check-in", desc: "入住 Sunnide Resort (千一景)。從河口湖站搭乘飯店接駁車或巴士前往北岸。" },
+                { time: "18:30", title: "晚餐：待定", desc: "自由選擇飯店周邊餐廳或使用飯店設施。" }
+                ],
+                food: [
+                { type: "午餐", name: "Houtou Fudou", note: "河口湖站前店，就在LAWSON對面" },
+                { type: "晚餐", name: "待定", note: "自由安排" }
+                ]
+            },
+            {
+                id: 3,
+                date: "2/10",
+                day: "週二",
+                title: "聖地巡禮：忍野與山中湖",
+                theme: "nature",
+                icon: <TreePine className="w-5 h-5" />,
+                weather: "-4°C~4°C 晴",
+                stay: "Sunnide Resort (千一景)",
+                note: "🔄 行程對調：避開明日雨天，先跑戶外景點",
+                zones: ['yamanakako', 'kawaguchiko'],
+                activities: [
+                { time: "09:00", title: "忍野八海", desc: "前往觀賞富士山融雪過濾而成的八個湧泉，必看中心點的「湧池」及水車小屋。" },
+                { time: "11:00", title: "山中湖巡禮：長池 & 長野之濱", desc: "先到「長池親水公園」拍逆富士與天鵝，再前往附近的「長野之濱」。這裡湖岸開闊，是拍攝人像與富士山大景的絕佳秘境。" },
+                { time: "13:00", title: "午餐：待定", desc: "在山中湖或下吉田區域自由選擇。" },
+                { time: "14:30", title: "北口本宮富士淺間神社", desc: "穿過被巨大千年杉木包圍的參道，感受莊嚴肅穆的靈氣。這裡是古代登山者進入富士山的起點。" },
+                { time: "16:30", title: "飯店溫泉", desc: "早點回到 Sunnide Resort 千一景，享受露天風呂，消除疲勞。" }
+                ],
+                food: [
+                { type: "午餐", name: "待定", note: "自由安排" },
+                { type: "晚餐", name: "待定", note: "自由安排" }
+                ]
+            },
+            {
+                id: 4,
+                date: "2/11",
+                day: "週三",
+                title: "北岸美學與返回東京",
+                theme: "city",
+                icon: <Bus className="w-5 h-5" />,
+                weather: "可能下雨 ☔",
+                stay: "Comfort Hotel 東日本橋",
+                zones: ['kawaguchiko', 'nihombashi'],
+                activities: [
+                { time: "08:30", title: "大石公園/自然生活館", desc: "飯店附近的經典景點。即使陰雨天，湖畔的蘆葦與廣闊視野也別有一番蕭瑟美感。" },
+                { time: "10:00", title: "西湖 療癒之里 根場", desc: "有「西湖合掌村」之稱。茅草屋聚落在雨天反而更有電影般的氛圍，非常適合拍照。" },
+                { time: "12:30", title: "Lake Bake Cafe / 午餐", desc: "回到河口湖北岸，坐在室內享用熱咖啡與天然酵母麵包，躲避雨勢稍作休息。" },
+                { time: "14:30", title: "前往富士山站", desc: "預留充裕時間搭乘巴士或計程車前往「富士山站」(Fujisan Station)。" },
+                { time: "16:40", title: "搭乘巴士返回東京", desc: "從富士山站搭乘 Tokyo Fuji Five Lakes Liner。18:35 抵達東京車站日本橋口。" },
+                { time: "19:00", title: "飯店 Check-in", desc: "前往 Comfort Hotel 東日本橋再次入住。" }
+                ],
+                food: [
+                { type: "早午茶", name: "Lake Bake Cafe", note: "室內座位看湖" },
+                { type: "晚餐", name: "日本橋/人形町", note: "飯店附近簡單吃" }
+                ]
+            },
+            {
+                id: 5,
+                date: "2/12",
+                day: "週四",
+                title: "倒吊電車與湘南海岸",
+                theme: "sea",
+                icon: <Train className="w-5 h-5" />,
+                weather: "3°C~11°C 晴",
+                stay: "Comfort Hotel 東日本橋",
+                zones: ['kamakura', 'nihombashi'],
+                activities: [
+                { time: "08:30", title: "前往大船站", desc: "搭乘 JR (常磐線直通上野東京線) 前往大船站。體驗「湘南懸掛式單軌電車」，像坐雲霄飛車一樣穿梭城市，終點直達江之島。" },
+                { time: "10:00", title: "江之島散策", desc: "走過跨海大橋，參拜江島神社，吃現烤大仙貝。時間充裕可搭手扶梯上燈塔(Sea Candle)。" },
+                { time: "12:00", title: "午餐時光", desc: "推薦：七里濱「Bills」(世界第一早餐) 或 稻村崎「Cafe Yoridocoro」(看江之電吃烤魚)。" },
+                { time: "14:00", title: "鎌倉高校前", desc: "搭乘江之電，在經典平交道拍攝《灌籃高手》場景。" },
+                { time: "15:00", title: "長谷寺 & 大佛", desc: "探訪莊嚴的鎌倉大佛，並到長谷寺欣賞枯山水庭園。" },
+                { time: "16:30", title: "小町通 & 鶴岡八幡宮", desc: "回到鎌倉站，沿著熱鬧的小町通一路逛街吃美食，盡頭就是著名的「鶴岡八幡宮」。" }
+                ],
+                food: [
+                { type: "午餐", name: "Bills / Yoridocoro", note: "網美必去，建議提早排隊或預約" },
+                { type: "晚餐", name: "Caraway 咖哩", note: "鎌倉排隊名店 (或回東京吃)" }
+                ]
+            },
+            {
+                id: 6,
+                date: "2/13",
+                day: "週五",
+                title: "穿越時空：川越 & 牛舌 & 秋葉原",
+                theme: "culture",
+                icon: <Camera className="w-5 h-5" />,
+                weather: "4°C~10°C 陰",
+                stay: "Comfort Hotel 東日本橋",
+                zones: ['kawagoe', 'ueno', 'akihabara'],
+                activities: [
+                { time: "09:00", title: "前往川越", desc: "搭乘電車前往「小江戶」川越。建議先搭巴士到最北邊，再一路逛回來最順路。" },
+                { time: "10:00", title: "冰川神社", desc: "【順路起點】第一站先去釣著名的「鯛魚籤」求良緣，避開午後人潮。" },
+                { time: "11:00", title: "藏造老街 & 時之鐘", desc: "往南步行至老街區，感受江戶風情。順路去「菓子屋橫丁」買懷舊點心。" },
+                { time: "12:30", title: "午餐：川越小吃", desc: "品嚐川越著名的紫薯點心或鰻魚飯糰，留點肚子給晚上的大餐。" },
+                { time: "13:30", title: "喜多院", desc: "位於前往車站的途中，參拜德川家康有淵源的寺院，必看「五百羅漢」。" },
+                { time: "15:30", title: "阿美橫丁", desc: "返回上野/御徒町。在晚餐前先逛逛熱鬧的阿美橫丁，採買藥妝、二木的菓子。" },
+                { time: "17:00", title: "晚餐：一心たん助", desc: "【★已訂位】預約號 GPUW5F7RQD。位於上野御徒町阿美橫店。享受「厚切牛舌」與「仙台牛舌」吃到飽的奢華體驗。" },
+                { time: "19:00", title: "秋葉原夜遊", desc: "吃飽後散步至秋葉原 (約10分鐘)。體驗夾娃娃機、逛唐吉訶德，或欣賞萬世橋夜景。" }
+                ],
+                food: [
+                { type: "午餐", name: "川越老街", note: "邊走邊吃" },
+                { type: "晚餐", name: "一心たん助", note: "★17:00 預約 (厚切牛舌吃到飽)" }
+                ]
+            },
+            {
+                id: 7,
+                date: "2/14",
+                day: "週六",
+                title: "築地美食、淺草與六本木",
+                theme: "romance",
+                icon: <CheckCircle2 className="w-5 h-5" />,
+                weather: "5°C~12°C 晴",
+                stay: "Comfort Hotel 東日本橋",
+                zones: ['tsukiji', 'asakusa', 'ueno', 'roppongi'],
+                activities: [
+                { time: "08:00", title: "築地場外市場", desc: "【新增】早餐首選！品嚐新鮮海鮮丼、丸武玉子燒或狐狸屋牛丼，體驗東京廚房的熱鬧氣氛。" },
+                { time: "10:30", title: "淺草寺參拜", desc: "吃飽後搭乘地鐵前往淺草。在雷門大燈籠下拍照，仲見世通逛街，求個戀愛籤。" },
+                { time: "13:00", title: "上野公園散策", desc: "從淺草移動到上野公園。這裡腹地廣大，可以悠閒散步，參觀花園稻荷神社的千本鳥居。" },
+                { time: "16:30", title: "前往六本木", desc: "搭乘地鐵前往六本木。這裡的氛圍時尚成熟，適合情人節約會。" },
+                { time: "17:30", title: "六本木之丘夜景", desc: "登上 Roppongi Hills (Tokyo City View)，欣賞以「東京鐵塔」為主角的經典夜景。" },
+                { time: "19:00", title: "晚餐時光", desc: "在六本木之丘或麻布十番附近享用浪漫晚餐。" }
+                ],
+                food: [
+                { type: "早餐", name: "築地場外市場", note: "海鮮丼、玉子燒" },
+                { type: "晚餐", name: "六本木/麻布十番", note: "浪漫晚餐推薦" }
+                ]
+            },
+            {
+                id: 8,
+                date: "2/15",
+                day: "週日",
+                title: "明治神宮 & 橫濱散策",
+                theme: "city",
+                icon: <Leaf className="w-5 h-5" />,
+                weather: "4°C~11°C 晴",
+                stay: "Comfort Hotel 東日本橋",
+                zones: ['harajuku', 'yokohama'],
+                activities: [
+                { time: "09:00", title: "明治神宮", desc: "早晨來到東京市中心的森林綠洲。走在碎石參道上能淨化心靈，參觀巨大的木造鳥居與酒樽牆。" },
+                { time: "11:00", title: "前往橫濱", desc: "搭乘湘南新宿線或東急線前往橫濱。" },
+                { time: "12:30", title: "山下公園", desc: "【新增】橫濱最著名的海濱公園。沿著海岸線散步，可以看到冰川丸號郵輪與海灣大橋，非常愜意。" },
+                { time: "14:00", title: "紅磚倉庫", desc: "接著步行至紅磚倉庫，欣賞歷史建築與港灣風情。這裡有很多文創小店，但不強迫購物，純散步也很棒。" },
+                { time: "16:00", title: "空中纜車 Air Cabin", desc: "體驗日本首座都市型循環纜車，從高空俯瞰橫濱港未來21區的美景。" },
+                { time: "19:45", title: "Blue Note Tokyo", desc: "晚上回到東京青山市。在頂級爵士俱樂部享受音樂與美食，為旅程畫下優雅句點。" }
+                ],
+                food: [
+                { type: "午餐", name: "橫濱中華街", note: "體驗日式中華料理" },
+                { type: "晚餐", name: "Blue Note", note: "邊聽爵士樂邊享用精緻餐點" }
+                ]
+            },
+            {
+                id: 9,
+                date: "2/16",
+                day: "週一",
+                title: "成田深度遊與賦歸",
+                theme: "culture",
+                icon: <Plane className="w-5 h-5" />,
+                weather: "3°C~10°C 多雲",
+                stay: "機上 / 溫暖的家",
+                zones: ['nihombashi', 'narita'],
+                activities: [
+                { time: "10:00", title: "退房", desc: "辦理退房手續，帶著行李前往日本橋。" },
+                { time: "11:30", title: "午餐：人形町今半", desc: "【重點行程】前往「人形町今半 日本橋高島屋S.C.店」，享用頂級壽喜燒午餐。這是東京之旅的完美美食句點。" },
+                { time: "13:30", title: "前往成田", desc: "午餐後，從日本橋/東京站搭乘電車前往「京成成田站」。行李寄放車站。" },
+                { time: "15:00", title: "成田山新勝寺 & 表參道", desc: "參拜壯觀的新勝寺，並逛逛充滿江戶風情的成田表參道。" },
+                { time: "17:00", title: "晚餐：川豐 (Kawatoyo)", desc: "在成田表參道上的名店享用鰻魚飯。請注意店家打烊時間(通常約17:00最後點餐)，建議提早入座。" },
+                { time: "18:30", title: "前往機場", desc: "回到車站領行李，搭一站電車前往成田機場。辦理登機手續。" },
+                { time: "22:25", title: "飛機起飛 (GK 11)", desc: "搭乘 Jetstar 捷星航空，帶著滿滿的回憶返回台北。" }
+                ],
+                food: [
+                { type: "午餐", name: "人形町今半", note: "11:30 日本橋高島屋S.C.店" },
+                { type: "晚餐", name: "川豐 (Kawatoyo)", note: "成田鰻魚飯，注意打烊時間" }
+                ]
+            }
+        ];
+
+        function TokyoTripApp() {
+            const [activeDay, setActiveDay] = useState(0);
+            const [checkedItems, setCheckedItems] = useState({});
+            const [activeTab, setActiveTab] = useState('itinerary'); 
+            const [showMap, setShowMap] = useState(false); 
+
+            useEffect(() => {
+                const saved = localStorage.getItem('tokyoTripChecklist');
+                if (saved) { setCheckedItems(JSON.parse(saved)); }
+            }, []);
+
+            const toggleItem = (dayIndex, actIndex) => {
+                const key = `${dayIndex}-${actIndex}`;
+                const newChecked = { ...checkedItems, [key]: !checkedItems[key] };
+                setCheckedItems(newChecked);
+                localStorage.setItem('tokyoTripChecklist', JSON.stringify(newChecked));
+            };
+
+            const currentItinerary = itineraryData[activeDay];
+
+            const getZoneStyle = (zoneKey) => {
+                const coord = ZONE_COORDS[zoneKey];
+                if (!coord) return { display: 'none' };
+                const isActive = currentItinerary.zones.includes(zoneKey);
+                return {
+                    left: `${coord.x}%`,
+                    top: `${coord.y}%`,
+                    opacity: isActive ? 1 : 0.3,
+                    transform: isActive ? 'scale(1.2)' : 'scale(1)',
+                    zIndex: isActive ? 10 : 1
+                };
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-50 font-sans text-gray-800 pb-20 max-w-md mx-auto shadow-2xl overflow-hidden relative">
+                
+                <div className={`relative h-48 transition-colors duration-500 ${
+                    activeTab === 'bookings' ? 'bg-orange-600' :
+                    currentItinerary.theme === 'nature' ? 'bg-emerald-600' :
+                    currentItinerary.theme === 'shopping' ? 'bg-pink-500' :
+                    currentItinerary.theme === 'culture' ? 'bg-amber-600' :
+                    currentItinerary.theme === 'sea' ? 'bg-blue-500' :
+                    currentItinerary.theme === 'romance' ? 'bg-rose-600' :
+                    'bg-slate-800'
+                }`}>
+                    <div className="absolute inset-0 bg-black/20" />
+                    <div className="absolute bottom-4 left-6 text-white z-10 w-full pr-12">
+                    <div className="text-xs font-bold uppercase tracking-wider opacity-80 mb-1">
+                        {activeTab === 'bookings' ? 'Trip Management' : `Day ${activeDay + 1} • ${currentItinerary.date} ${currentItinerary.day}`}
+                    </div>
+                    <h1 className="text-2xl font-bold leading-tight">
+                        {activeTab === 'bookings' ? '機票與住宿管理' : currentItinerary.title}
+                    </h1>
+                    <div className="flex items-center gap-2 mt-2 text-sm opacity-90">
+                        {activeTab === 'bookings' ? (
+                        <div className="flex items-center gap-1"><Ticket className="w-4 h-4" /> <span>電子憑證夾</span></div>
+                        ) : (
+                        <div className="flex items-center gap-2">
+                            {currentItinerary.icon}
+                            <span className="truncate max-w-[150px]">{currentItinerary.stay}</span>
+                            <span className="mx-1">•</span>
+                            <Sun className="w-4 h-4" />
+                            <span>{currentItinerary.weather}</span>
+                        </div>
+                        )}
+                    </div>
+                    </div>
+                    
+                    {activeTab === 'itinerary' && (
+                    <button 
+                        onClick={() => setShowMap(!showMap)}
+                        className="absolute top-4 right-4 bg-white/20 backdrop-blur-md p-2 rounded-full text-white hover:bg-white/30 transition-all z-20"
+                    >
+                        {showMap ? <List className="w-5 h-5" /> : <MapIcon className="w-5 h-5" />}
+                    </button>
+                    )}
+                </div>
+
+                {activeTab !== 'bookings' && (
+                    <div className="flex overflow-x-auto bg-white shadow-sm py-3 px-2 sticky top-0 z-20 no-scrollbar">
+                    {itineraryData.map((item, index) => (
+                        <button
+                        key={item.id}
+                        onClick={() => setActiveDay(index)}
+                        className={`flex-shrink-0 mx-1 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                            activeDay === index 
+                            ? 'bg-slate-800 text-white shadow-md transform scale-105' 
+                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                        }`}
+                        >
+                        <div className="text-xs opacity-70">{item.date}</div>
+                        <div>Day {item.id}</div>
+                        </button>
+                    ))}
+                    </div>
+                )}
+
+                <div className="p-4 space-y-6">
+                    <div className="flex p-1 bg-gray-200 rounded-xl mb-4">
+                    <button 
+                        className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${activeTab === 'itinerary' ? 'bg-white shadow text-slate-800' : 'text-gray-500'}`}
+                        onClick={() => setActiveTab('itinerary')}
+                    >
+                        行程
+                    </button>
+                    <button 
+                        className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${activeTab === 'bookings' ? 'bg-white shadow text-slate-800' : 'text-gray-500'}`}
+                        onClick={() => setActiveTab('bookings')}
+                    >
+                        預訂
+                    </button>
+                    <button 
+                        className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${activeTab === 'guide' ? 'bg-white shadow text-slate-800' : 'text-gray-500'}`}
+                        onClick={() => setActiveTab('guide')}
+                    >
+                        清單
+                    </button>
+                    </div>
+
+                    {activeTab === 'itinerary' ? (
+                    <>
+                        {showMap ? (
+                        <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-4 animate-in fade-in zoom-in duration-300">
+                            <h3 className="text-sm font-bold text-gray-500 mb-4 flex items-center gap-2">
+                                <MapIcon className="w-4 h-4" /> 今日活動區域分佈
+                            </h3>
+                            <div className="relative w-full aspect-square bg-slate-50 rounded-xl border border-dashed border-gray-300 overflow-hidden">
+                                <div className="absolute inset-4 border-2 border-gray-200 rounded-full opacity-20 pointer-events-none"></div> 
+                                <div className="absolute right-0 top-[40%] w-[30%] h-[40%] bg-blue-100/50 rounded-l-full pointer-events-none"></div> 
+                                <div className="absolute left-0 top-[40%] w-[15%] h-[20%] bg-green-100/50 rounded-r-full pointer-events-none"></div> 
+
+                                {Object.keys(ZONE_COORDS).map(key => {
+                                const isActive = currentItinerary.zones.includes(key);
+                                const style = getZoneStyle(key);
+                                return (
+                                    <div 
+                                    key={key}
+                                    className="absolute flex flex-col items-center justify-center transition-all duration-500"
+                                    style={style}
+                                    >
+                                    <div className={`w-3 h-3 rounded-full border-2 border-white shadow-sm ${isActive ? 'bg-rose-500 w-4 h-4 animate-pulse' : 'bg-gray-400'}`}></div>
+                                    {isActive && (
+                                        <span className="text-[10px] font-bold bg-white/90 px-1.5 py-0.5 rounded shadow-sm mt-1 whitespace-nowrap z-20">
+                                        {ZONE_COORDS[key].name}
+                                        </span>
+                                    )}
+                                    </div>
+                                )
+                                })}
+                            </div>
+                            <p className="text-xs text-center text-gray-400 mt-3">
+                                圖示為相對位置示意，亮點為今日活動區域
+                            </p>
+                        </div>
+                        ) : (
+                        <div className="space-y-4 animate-in slide-in-from-right-4 duration-300">
+                            {currentItinerary.note && (
+                            <div className="bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-md text-sm text-amber-800 flex items-start gap-2">
+                                <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                                <span>{currentItinerary.note}</span>
+                            </div>
+                            )}
+                            
+                            <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <List className="w-5 h-5 text-indigo-600" />
+                            今日行程
+                            </h2>
+                            <div className="pl-2 border-l-2 border-gray-200 space-y-6 relative">
+                            {currentItinerary.activities.map((act, idx) => {
+                                const isChecked = checkedItems[`${activeDay}-${idx}`];
+                                return (
+                                <div 
+                                    key={idx} 
+                                    onClick={() => toggleItem(activeDay, idx)}
+                                    className={`relative pl-6 cursor-pointer group transition-all duration-300 ${isChecked ? 'opacity-50 grayscale' : ''}`}
+                                >
+                                    <div className={`absolute -left-[9px] top-0 w-4 h-4 rounded-full border-2 bg-white flex items-center justify-center transition-colors ${
+                                    isChecked ? 'border-green-500 text-green-500' : 'border-gray-400 group-hover:border-indigo-500'
+                                    }`}>
+                                    {isChecked && <div className="w-2 h-2 bg-green-500 rounded-full" />}
+                                    </div>
+
+                                    <div className="text-xs font-bold text-indigo-600 mb-1">{act.time}</div>
+                                    <h3 className={`font-bold text-gray-800 ${isChecked ? 'line-through decoration-2' : ''}`}>
+                                    {act.title}
+                                    </h3>
+                                    <p className="text-sm text-gray-600 mt-1 leading-relaxed">
+                                    {act.desc}
+                                    </p>
+                                </div>
+                                );
+                            })}
+                            </div>
+
+                            {currentItinerary.food.length > 0 && (
+                            <div className="mt-8 pt-4 border-t border-gray-100">
+                                <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2 mb-4">
+                                <Utensils className="w-5 h-5 text-rose-500" />
+                                用餐推薦
+                                </h2>
+                                <div className="grid gap-3">
+                                {currentItinerary.food.map((meal, idx) => (
+                                    <div key={idx} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-start gap-3">
+                                    <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 font-bold text-xs shrink-0">
+                                        {meal.type.slice(0,1)}
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-gray-800">{meal.name}</h4>
+                                        <p className="text-xs text-rose-600 font-medium">{meal.type}</p>
+                                        <p className="text-sm text-gray-500 mt-1">{meal.note}</p>
+                                    </div>
+                                    </div>
+                                ))}
+                                </div>
+                            </div>
+                            )}
+                        </div>
+                        )}
+                    </>
+                    ) : activeTab === 'bookings' ? (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                        <div className="bg-orange-50 p-3 rounded-lg border border-orange-100 flex items-center gap-2 mb-2">
+                            <Users className="w-4 h-4 text-orange-600" />
+                            <span className="text-xs font-bold text-orange-800">乘客：CHING-YU CHUANG, YA-CHUN LI</span>
+                        </div>
+
+                        <div className="space-y-3">
+                        <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <Utensils className="w-5 h-5 text-rose-600" />
+                            餐廳預約
+                        </h2>
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden relative">
+                            <div className="h-2 bg-rose-500 w-full" />
+                            <div className="p-4">
+                                <div className="flex justify-between items-start mb-4">
+                                    <div>
+                                        <div className="text-xs text-gray-500 font-bold tracking-wider">DINNER</div>
+                                        <div className="text-xl font-bold text-gray-800">一心たん助 (厚切牛舌)</div>
+                                        <div className="text-sm text-gray-600">2026年 2月13日 (五) 17:00</div>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="bg-rose-100 text-rose-700 text-xs font-bold px-2 py-1 rounded">已預約</div>
+                                        <div className="text-xs text-gray-400 mt-1">預約號: GPUW5F7RQD</div>
+                                    </div>
+                                </div>
+                                <div className="bg-gray-50 p-2 rounded text-xs text-gray-500">
+                                    分店：上野御徒町Ameyoko店<br/>
+                                    備註：請準時抵達
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+
+                        <div className="space-y-3">
+                        <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <Bus className="w-5 h-5 text-emerald-600" />
+                            巴士車票 (Highway Bus)
+                        </h2>
+                        
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden relative">
+                            <div className="h-2 bg-emerald-500 w-full" />
+                            <div className="p-4">
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                <div className="text-xs text-gray-500 font-bold tracking-wider">去程 (Outbound)</div>
+                                <div className="text-xl font-bold text-gray-800">新宿 <span className="text-gray-400 text-sm mx-1">➜</span> 河口湖</div>
+                                <div className="text-sm text-gray-600">2月9日 (一) 08:35</div>
+                                </div>
+                                <div className="text-right">
+                                <div className="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-1 rounded">1363號車</div>
+                                <div className="text-xs text-gray-400 mt-1">座位: 05C, 05D</div>
+                                </div>
+                            </div>
+                            <div className="bg-gray-50 p-2 rounded text-xs text-gray-500">
+                                上車：Busta新宿 4F<br/>
+                                下車：河口湖站 (建議於下吉田先下車)
+                            </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden relative">
+                            <div className="h-2 bg-emerald-500 w-full" />
+                            <div className="p-4">
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                <div className="text-xs text-gray-500 font-bold tracking-wider">回程 (Return)</div>
+                                <div className="text-xl font-bold text-gray-800">富士山站 <span className="text-gray-400 text-sm mx-1">➜</span> 東京站</div>
+                                <div className="text-sm text-gray-600">2月11日 (三) 16:40</div>
+                                </div>
+                                <div className="text-right">
+                                <div className="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-1 rounded">Tokyo Fuji Liner</div>
+                                <div className="text-xs text-gray-400 mt-1">中央道經由</div>
+                                </div>
+                            </div>
+                            <div className="bg-gray-50 p-2 rounded text-xs text-gray-500">
+                                上車：富士山站 (Fujisan Station)<br/>
+                                下車：東京站日本橋口 (18:35抵達)
+                            </div>
+                            </div>
+                        </div>
+                        </div>
+
+                        <div className="space-y-3">
+                        <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <Plane className="w-5 h-5 text-orange-500" />
+                            航班資訊 (Jetstar Japan)
+                        </h2>
+                        
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden relative">
+                            <div className="h-2 bg-orange-500 w-full" />
+                            <div className="p-4">
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                <div className="text-xs text-gray-500 font-bold tracking-wider">DEPARTURE 去程</div>
+                                <div className="text-xl font-bold text-gray-800">TPE <span className="text-gray-400 text-sm mx-1">✈</span> NRT</div>
+                                <div className="text-sm text-gray-600">2026年 2月8日 (日)</div>
+                                </div>
+                                <div className="text-right">
+                                <div className="bg-orange-100 text-orange-700 text-xs font-bold px-2 py-1 rounded">GK 14</div>
+                                <div className="text-xs text-gray-400 mt-1">參考編號: ZK459F</div>
+                                </div>
+                            </div>
+                            
+                            <div className="grid grid-cols-3 gap-2 text-center bg-gray-50 rounded-lg p-3">
+                                <div>
+                                <div className="text-xs text-gray-400">起飛</div>
+                                <div className="font-bold text-gray-800">12:50</div>
+                                </div>
+                                <div>
+                                <div className="text-xs text-gray-400">航程</div>
+                                <div className="text-xs font-medium text-gray-500 mt-1">3h 5m</div>
+                                </div>
+                                <div>
+                                <div className="text-xs text-gray-400">抵達</div>
+                                <div className="font-bold text-gray-800">16:55</div>
+                                </div>
+                            </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden relative">
+                            <div className="h-2 bg-gray-600 w-full" />
+                            <div className="p-4">
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                <div className="text-xs text-gray-500 font-bold tracking-wider">RETURN 回程</div>
+                                <div className="text-xl font-bold text-gray-800">NRT <span className="text-gray-400 text-sm mx-1">✈</span> TPE</div>
+                                <div className="text-sm text-gray-600">2026年 2月16日 (一)</div>
+                                </div>
+                                <div className="text-right">
+                                <div className="bg-gray-100 text-gray-700 text-xs font-bold px-2 py-1 rounded">GK 11</div>
+                                <div className="text-xs text-gray-400 mt-1">參考編號: OMHN2Z</div>
+                                </div>
+                            </div>
+                            
+                            <div className="grid grid-cols-3 gap-2 text-center bg-gray-50 rounded-lg p-3">
+                                <div>
+                                <div className="text-xs text-gray-400">起飛</div>
+                                <div className="font-bold text-gray-800">22:25</div>
+                                </div>
+                                <div>
+                                <div className="text-xs text-gray-400">航程</div>
+                                <div className="text-xs font-medium text-gray-500 mt-1">4h 5m</div>
+                                </div>
+                                <div>
+                                <div className="text-xs text-gray-400">抵達 (+1)</div>
+                                <div className="font-bold text-gray-800">01:30</div>
+                                </div>
+                            </div>
+                            </div>
+                        </div>
+                        </div>
+
+                        <div className="space-y-3 pt-2">
+                        <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <BedDouble className="w-5 h-5 text-indigo-600" />
+                            住宿資訊
+                        </h2>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                            <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-2">
+                                <span className="bg-[#003580] text-white text-[10px] font-bold px-2 py-0.5 rounded">市區住宿</span>
+                                <span className="text-xs text-gray-500">2/8 (1晚) + 2/11-16 (5晚)</span>
+                            </div>
+                            <span className="text-green-600 text-xs font-bold flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> 已確認</span>
+                            </div>
+                            <h3 className="font-bold text-gray-800">Comfort Hotel 東京東日本橋</h3>
+                            <p className="text-xs text-gray-500 mb-1">Comfort Hotel Tokyo Higashi Nihombashi</p>
+                            <div className="text-xs text-gray-400 mb-3">中央區日本橋馬喰町 1-10-11</div>
+                            <div className="flex gap-2">
+                            <button className="flex-1 bg-gray-100 text-gray-500 text-xs font-bold py-2 rounded cursor-default">
+                                訂房確認中
+                            </button>
+                            <button className="w-10 flex items-center justify-center bg-indigo-50 text-indigo-600 rounded">
+                                <MapPin className="w-4 h-4" />
+                            </button>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 relative overflow-hidden">
+                            <div className="absolute right-0 top-0 w-16 h-16 bg-emerald-400/10 rounded-bl-full z-0" />
+                            <div className="relative z-10">
+                            <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-center gap-2">
+                                <span className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">河口湖</span>
+                                <span className="text-xs text-gray-500">2/9-2/11 (2晚)</span>
+                                </div>
+                                <span className="text-emerald-600 text-xs font-bold flex items-center gap-1">逆富士絕景</span>
+                            </div>
+                            <h3 className="font-bold text-gray-800">Sunnide Resort (Lake Annex)</h3>
+                            <p className="text-xs text-gray-500 mb-3">サニーデ・リゾート</p>
+                            <div className="flex gap-2">
+                                <button className="flex-1 bg-gray-100 text-gray-500 text-xs font-bold py-2 rounded cursor-default">
+                                訂房確認中
+                                </button>
+                                <button className="w-10 flex items-center justify-center bg-gray-50 text-gray-600 rounded">
+                                <MapPin className="w-4 h-4" />
+                                </button>
+                            </div>
+                            </div>
+                        </div>
+
+                        </div>
+                    </div>
+                    ) : (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                        <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                        <h3 className="font-bold text-blue-800 mb-2 flex items-center gap-2">
+                            <Moon className="w-4 h-4" /> 穿著建議
+                        </h3>
+                        <p className="text-sm text-blue-700 leading-relaxed">
+                            2月東京平均氣溫約 5°C，河口湖更低。請採用「洋蔥式穿法」：發熱衣 + 毛衣 + 防風羽絨外套。圍巾、手套是必備品。
+                        </p>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div className="p-4 bg-gray-50 border-b border-gray-100 font-bold text-gray-700">交通資訊</div>
+                        <div className="divide-y divide-gray-100">
+                            <div className="p-4 hover:bg-gray-50 flex justify-between items-center">
+                            <div>
+                                <div className="font-medium text-sm">京成電鐵 Access 特快</div>
+                                <div className="text-xs text-gray-500">成田直通東日本橋 (淺草線)</div>
+                            </div>
+                            <Train className="w-4 h-4 text-gray-400" />
+                            </div>
+                            <div className="p-4 hover:bg-gray-50 flex justify-between items-center">
+                            <div>
+                                <div className="font-medium text-sm">富士回遊 / 高速巴士</div>
+                                <div className="text-xs text-gray-500">前往河口湖</div>
+                            </div>
+                            <Mountain className="w-4 h-4 text-gray-400" />
+                            </div>
+                        </div>
+                        </div>
+
+                        <div>
+                        <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                            <ShoppingBag className="w-4 h-4" /> 行前檢查
+                        </h3>
+                        <div className="bg-white rounded-xl shadow-sm p-4 space-y-3">
+                            {['護照 (效期6個月以上)', 'Visit Japan Web 填寫', '網卡/漫遊開通', '日幣現鈔', '行動電源', '保暖衣物'].map((item, i) => (
+                                <div key={i} className="flex items-center gap-3">
+                                <div className="w-4 h-4 rounded border border-gray-300" />
+                                <span className="text-sm text-gray-600">{item}</span>
+                                </div>
+                            ))}
+                        </div>
+                        </div>
+                    </div>
+                    )}
+                    
+                    <div className="h-12" />
+                </div>
+
+                <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-2 flex justify-around items-center z-50 max-w-md mx-auto">
+                    <button 
+                    onClick={() => setActiveDay(0)}
+                    className="flex flex-col items-center p-2 text-gray-400 hover:text-indigo-600"
+                    >
+                    <CoffeeIcon className="w-5 h-5" />
+                    <span className="text-[10px] mt-1">首頁</span>
+                    </button>
+                    <button 
+                    onClick={() => {
+                        const nextDay = activeDay + 1;
+                        if(nextDay < itineraryData.length) setActiveDay(nextDay);
+                    }}
+                    className="bg-slate-800 text-white px-6 py-2 rounded-full font-bold shadow-lg shadow-indigo-200 active:scale-95 transition-transform flex items-center gap-2"
+                    >
+                    <span>下一天</span>
+                    <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button 
+                    onClick={() => setActiveTab('guide')}
+                    className="flex flex-col items-center p-2 text-gray-400 hover:text-indigo-600"
+                    >
+                    <Info className="w-5 h-5" />
+                    <span className="text-[10px] mt-1">資訊</span>
+                    </button>
+                </div>
+
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<TokyoTripApp />);
+    </script>
+</body>
+</html>
